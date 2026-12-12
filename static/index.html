@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReelCheck — YouTube Movie Finder & AI Film Detector</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E5A93B' stroke-width='2'%3E%3Crect x='2' y='4' width='20' height='16' rx='2.5'/%3E%3Cpath d='M7 4v16M17 4v16M2 9h5M2 15h5M17 9h5M17 15h5'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="4" width="20" height="16" rx="2.5"></rect>
+            <path d="M7 4v16M17 4v16M2 9h5M2 15h5M17 9h5M17 15h5"></path>
+          </svg>
+        </span>
+        <div>
+          <h1 class="brand-name">ReelCheck</h1>
+          <p class="brand-sub">YouTube Movie Finder &amp; AI Detector</p>
+        </div>
+      </div>
+
+      <form id="search-form" class="search-bar" role="search">
+        <div class="search-input-wrap">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input
+            id="search-input"
+            type="text"
+            placeholder="Search movies (e.g. sci-fi, cyberpunk, western, 90s action)..."
+            autocomplete="off"
+          />
+        </div>
+        <select id="source-select" aria-label="Movie source">
+          <option value="all">All Sources (Official + Channels)</option>
+          <option value="official">Official &amp; Licensed Only</option>
+          <option value="channels">Channel Uploads (incl. AI Films)</option>
+        </select>
+        <select id="duration-select" aria-label="Minimum runtime">
+          <option value="1200">20+ min</option>
+          <option value="3600" selected>60+ min (Feature)</option>
+          <option value="5400">90+ min</option>
+        </select>
+        <button type="submit" class="btn btn-primary" id="search-btn">Find Movies</button>
+      </form>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-secondary" id="open-url-check-btn" title="Paste any YouTube URL to check if it is Real or AI-Generated">
+          Check URL
+        </button>
+        <button type="button" class="btn btn-ghost" id="open-settings-btn" title="Configure optional Gemini or OpenAI API key for visual & transcript AI analysis">
+          <span class="status-dot" id="ai-key-dot"></span>
+          AI Vision Key
+        </button>
+      </div>
+    </div>
+
+    <div class="genre-strip">
+      <div class="genre-strip-inner" id="genre-chips" role="group" aria-label="Genre filter">
+        <button type="button" class="chip active" data-genre="">All Genres</button>
+        <button type="button" class="chip" data-genre="sci-fi">Sci-Fi</button>
+        <button type="button" class="chip" data-genre="action">Action</button>
+        <button type="button" class="chip" data-genre="thriller">Thriller</button>
+        <button type="button" class="chip" data-genre="horror">Horror</button>
+        <button type="button" class="chip" data-genre="classic">Classic</button>
+        <button type="button" class="chip" data-genre="fantasy">Fantasy</button>
+        <button type="button" class="chip" data-genre="documentary">Documentary</button>
+        <button type="button" class="chip" data-genre="comedy">Comedy</button>
+        <button type="button" class="chip chip-ai" data-genre="ai movie">AI Films</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <!-- Verdict filter + Split/Grid view bar -->
+    <section class="control-bar" aria-label="Classification filters">
+      <div class="verdict-tabs" id="verdict-tabs" role="tablist">
+        <button type="button" class="vtab active" data-verdict="all" role="tab" aria-selected="true">
+          All Available <span class="count" id="count-total">0</span>
+        </button>
+        <button type="button" class="vtab vtab-real" data-verdict="real" role="tab" aria-selected="false">
+          <span class="dot dot-real"></span>
+          Real / Human-Made <span class="count" id="count-real">0</span>
+        </button>
+        <button type="button" class="vtab vtab-ai" data-verdict="ai" role="tab" aria-selected="false">
+          <span class="dot dot-ai"></span>
+          AI-Generated <span class="count" id="count-ai">0</span>
+        </button>
+        <button type="button" class="vtab vtab-uncertain" data-verdict="uncertain" role="tab" aria-selected="false">
+          <span class="dot dot-uncertain"></span>
+          Uncertain <span class="count" id="count-uncertain">0</span>
+        </button>
+      </div>
+
+      <div class="view-controls">
+        <div class="segmented" role="group" aria-label="Layout mode">
+          <button type="button" class="seg-btn active" data-view="grid" id="view-grid-btn">Grid</button>
+          <button type="button" class="seg-btn" data-view="split" id="view-split-btn">Side-by-Side (Real vs AI)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Status / Error banner -->
+    <div id="status-banner" class="status-banner hidden" role="status"></div>
+
+    <!-- Results container -->
+    <section id="results-area" aria-live="polite"></section>
+  </main>
+
+  <!-- Forensic Signal Inspector Drawer -->
+  <div id="drawer-backdrop" class="backdrop hidden"></div>
+  <aside id="inspector-drawer" class="drawer hidden" aria-label="Movie authenticity inspection">
+    <div class="drawer-header">
+      <div>
+        <span class="drawer-eyebrow">Authenticity Report</span>
+        <h2 id="drawer-title" class="drawer-title">Loading video...</h2>
+      </div>
+      <button type="button" class="icon-btn" id="close-drawer-btn" aria-label="Close inspector">&times;</button>
+    </div>
+    <div id="drawer-body" class="drawer-body"></div>
+  </aside>
+
+  <!-- Direct YouTube URL Check Modal -->
+  <div id="url-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="url-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="url-modal-title">Inspect Any YouTube Movie URL</h2>
+        <button type="button" class="icon-btn" data-close-modal="url-modal" aria-label="Close">&times;</button>
+      </div>
+      <p class="modal-desc">Paste any YouTube watch link or 11-character video ID to inspect its synthetic-content disclosure, metadata signals, transcript, and optional AI visual analysis.</p>
+      <form id="url-check-form" class="stack-form">
+        <input type="text" id="url-check-input" placeholder="https://www.youtube.com/watch?v=..." required />
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="url-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Inspect Video</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Optional AI Vision/Transcript API Settings Modal -->
+  <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settings-modal-title">AI Visual &amp; Transcript Analysis Settings</h2>
+        <button type="button" class="icon-btn" data-close-modal="settings-modal" aria-label="Close">&times;</button>
+      </div>
+      <p class="modal-desc">
+        Metadata heuristics and YouTube synthetic-disclosure checks work out of the box with no key.
+        Add an optional Gemini or OpenAI API key to inspect storyboard frames and spoken transcripts for borderline movies.
+        Your key is stored only in this browser's localStorage.
+      </p>
+      <form id="settings-form" class="stack-form">
+        <label class="field-label" for="ai-provider-select">AI Provider</label>
+        <select id="ai-provider-select">
+          <option value="gemini">Google Gemini (gemini-2.5-flash)</option>
+          <option value="openai">OpenAI (gpt-4o-mini)</option>
+        </select>
+
+        <label class="field-label" for="ai-api-key-input">API Key (optional)</label>
+        <input type="password" id="ai-api-key-input" placeholder="AIza... or sk-..." autocomplete="off" />
+
+        <p class="env-note" id="env-key-status"></p>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="clear-key-btn">Clear Key</button>
+          <button type="submit" class="btn btn-primary">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
